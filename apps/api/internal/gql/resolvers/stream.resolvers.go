@@ -42,14 +42,16 @@ func (r *queryResolver) Streams(ctx context.Context) ([]gqlmodel.Stream, error) 
 			func() error {
 				dbChannel, err := r.userRepo.FindByName(ctx, streamName)
 				if err != nil {
-					r.logger.Sugar().Errorw("Cannot find channel by name", "err", err, "name", streamName)
+					// Quality sub-streams (e.g. `<channel>_720p`) do not have their own user row.
 					return nil
 				}
 
-				streamInfo, err := r.omeApi.GetStream(ctx, streamName)
+				channelStreams, err := r.omeApi.ListChannelStreams(ctx, dbChannel.Name)
 				if err != nil {
-					// stream could go offline between list and get requests
-					r.logger.Sugar().Errorw("Cannot get stream info", "err", err, "name", streamName)
+					r.logger.Sugar().Errorw("Cannot get channel streams", "err", err, "name", dbChannel.Name)
+					return nil
+				}
+				if len(channelStreams) == 0 {
 					return nil
 				}
 
@@ -60,9 +62,10 @@ func (r *queryResolver) Streams(ctx context.Context) ([]gqlmodel.Stream, error) 
 					streams,
 					gqlmodel.Stream{
 						Chatters:     []gqlmodel.Chatter{},
-						StartedAt:    streamInfo.CreatedTime,
+						StartedAt:    channelStreams[0].CreatedTime,
 						ChannelID:    dbChannel.ID,
 						ThumbnailURL: r.Resolver.computeStreamThumbnailUrl(dbChannel.Name),
+						Qualities:    toStreamQualities(channelStreams),
 					},
 				)
 
@@ -204,17 +207,19 @@ func (r *subscriptionResolver) StreamInfo(ctx context.Context, channelID uuid.UU
 				streamInfo := &gqlmodel.Stream{
 					ChannelID:    dbChannel.ID,
 					ThumbnailURL: r.Resolver.computeStreamThumbnailUrl(dbChannel.Name),
+					Qualities:    []gqlmodel.StreamQuality{},
 				}
 
-				omeStreamInfo, err := r.omeApi.GetStream(ctx, dbChannel.Name)
+				channelStreams, err := r.omeApi.ListChannelStreams(ctx, dbChannel.Name)
 				if err != nil {
 					if !errors.Is(err, ome_api.ErrNotFound) {
 						r.logger.Sugar().Error(err)
 						time.Sleep(1 * time.Second)
 						continue
 					}
-				} else {
-					streamInfo.StartedAt = omeStreamInfo.CreatedTime
+				} else if len(channelStreams) > 0 {
+					streamInfo.StartedAt = channelStreams[0].CreatedTime
+					streamInfo.Qualities = toStreamQualities(channelStreams)
 				}
 
 				channel <- streamInfo
@@ -224,6 +229,38 @@ func (r *subscriptionResolver) StreamInfo(ctx context.Context, channelID uuid.UU
 	}()
 
 	return channel, nil
+}
+
+func toStreamQualities(infos []ome_api.StreamInfo) []gqlmodel.StreamQuality {
+	qualities := make([]gqlmodel.StreamQuality, 0, len(infos))
+	for _, info := range infos {
+		q := gqlmodel.StreamQuality{
+			Name:       info.Label,
+			StreamName: info.Name,
+		}
+		if info.Width > 0 {
+			w := info.Width
+			q.Width = &w
+		}
+		if info.Height > 0 {
+			h := info.Height
+			q.Height = &h
+		}
+		if info.Framerate > 0 {
+			fps := info.Framerate
+			q.Framerate = &fps
+		}
+		if info.Bitrate > 0 {
+			br := info.Bitrate
+			q.Bitrate = &br
+		}
+		if info.Codec != "" {
+			codec := info.Codec
+			q.Codec = &codec
+		}
+		qualities = append(qualities, q)
+	}
+	return qualities
 }
 
 // Stream returns graph.StreamResolver implementation.

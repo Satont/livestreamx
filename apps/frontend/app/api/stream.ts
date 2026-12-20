@@ -24,6 +24,15 @@ export const useStream = createGlobalState(() => {
             }
             viewers
             startedAt
+            qualities {
+              name
+              streamName
+              width
+              height
+              framerate
+              bitrate
+              codec
+            }
           }
         }
       `),

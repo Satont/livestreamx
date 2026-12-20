@@ -6,6 +6,16 @@ extend type Subscription {
     streamInfo(channelID: UUID!): Stream
 }
 
+type StreamQuality {
+    name: String!
+    streamName: String!
+    width: Int
+    height: Int
+    framerate: Float
+    bitrate: Int
+    codec: String
+}
+
 type Stream {
     viewers: Int! @goField(forceResolver: true)
     chatters: [Chatter!]! @goField(forceResolver: true)
@@ -13,6 +23,7 @@ type Stream {
     channelId: UUID!
     channel: BaseUser! @goField(forceResolver: true)
     thumbnailUrl: String!
+    qualities: [StreamQuality!]!
 }
 
 type Chatter {

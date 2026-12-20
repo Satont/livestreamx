@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/goccy/go-json"
 	"github.com/google/uuid"
+	ome_api "github.com/satont/stream/apps/api/internal/ome-api"
 	userrepo "github.com/satont/stream/apps/api/internal/repositories/user"
 )
 
@@ -70,49 +71,63 @@ func (c *Streams) authHandler(ctx *gin.Context) {
 		return
 	}
 
-	dbUser, err := c.getPublishUser(ctx, body.Request.Url)
+	dbUser, streamName, variant, err := c.getPublishUser(ctx, body.Request.Url)
 	if err != nil {
 		c.logger.Sugar().Infow("Publish denied", "err", err, "url", body.Request.Url)
 		ctx.JSON(http.StatusOK, admissionResponse{Allowed: false, Reason: err.Error()})
 		return
 	}
 
-	c.logger.Sugar().Infow("Publish allowed", "channel", dbUser.Name, "user_id", dbUser.ID)
+	c.logger.Sugar().Infow(
+		"Publish allowed",
+		"channel", dbUser.Name,
+		"stream", streamName,
+		"variant", variant,
+		"user_id", dbUser.ID,
+	)
 	ctx.JSON(http.StatusOK, admissionResponse{Allowed: true})
 }
 
-func (c *Streams) getPublishUser(ctx *gin.Context, rawUrl string) (*userrepo.User, error) {
+func (c *Streams) getPublishUser(ctx *gin.Context, rawUrl string) (*userrepo.User, string, string, error) {
 	parsedUrl, err := url.Parse(rawUrl)
 	if err != nil {
-		return nil, errInvalidUrl
+		return nil, "", "", errInvalidUrl
 	}
 
-	// /app/<channel>
+	// /app/<channel> or /app/<channel>_<quality>
 	pathParts := strings.Split(strings.Trim(parsedUrl.Path, "/"), "/")
 	if len(pathParts) < 2 {
-		return nil, errInvalidUrl
+		return nil, "", "", errInvalidUrl
 	}
-	channelName := pathParts[len(pathParts)-1]
+	streamName := pathParts[len(pathParts)-1]
 
 	streamKey, err := uuid.Parse(parsedUrl.Query().Get("key"))
 	if err != nil {
-		return nil, errInvalidStreamKey
+		return nil, "", "", errInvalidStreamKey
 	}
 
 	dbUser, err := c.userRepo.FindByStreamKey(ctx.Request.Context(), streamKey)
 	if err != nil {
-		return nil, errInvalidStreamKey
+		return nil, "", "", errInvalidStreamKey
 	}
 
 	if dbUser.Banned {
-		return nil, errBanned
+		return nil, "", "", errBanned
 	}
 
-	if dbUser.Name != channelName {
-		return nil, errChannelMismatch
+	variant, isPrimary, ok := ome_api.ParseVariant(streamName, dbUser.Name)
+	if !ok {
+		return nil, "", "", errChannelMismatch
 	}
 
-	return dbUser, nil
+	// Guard against a sub-stream colliding with another user's exact channel name.
+	if !isPrimary {
+		if existing, err := c.userRepo.FindByName(ctx.Request.Context(), streamName); err == nil && existing.ID != dbUser.ID {
+			return nil, "", "", errChannelMismatch
+		}
+	}
+
+	return dbUser, streamName, variant, nil
 }
 
 func (c *Streams) verifySignature(body []byte, signature string) bool {

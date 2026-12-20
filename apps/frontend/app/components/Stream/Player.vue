@@ -40,11 +40,51 @@ const streamingServiceAddr = import.meta.env.DEV
   ? 'http://127.0.0.1:3334'
   : `${window.location.origin}/mtx`
 
-const src = computed(() => {
-  if (!channelData.value || !streamData.value?.streamInfo?.startedAt) {
+const streamQualities = computed(
+  () => streamData.value?.streamInfo?.qualities ?? []
+)
+
+const selectedStreamName = ref<string | null>(null)
+
+watch(
+  () => channelData.value?.fetchUserByName.name,
+  () => {
+    selectedStreamName.value = null
+  }
+)
+
+const activeStreamQuality = computed(() => {
+  const list = streamQualities.value
+  if (list.length === 0) {
     return null
   }
-  return `${streamingServiceAddr}/app/${channelData.value.fetchUserByName.name}/master.m3u8`
+  if (selectedStreamName.value) {
+    const match = list.find((q) => q.streamName === selectedStreamName.value)
+    if (match) {
+      return match
+    }
+  }
+  return list[0]
+})
+
+const activeStreamName = computed(
+  () =>
+    activeStreamQuality.value?.streamName ??
+    channelData.value?.fetchUserByName.name ??
+    null
+)
+
+const useMultiStreamQualities = computed(() => streamQualities.value.length > 1)
+
+const src = computed(() => {
+  if (
+    !channelData.value ||
+    !streamData.value?.streamInfo?.startedAt ||
+    !activeStreamName.value
+  ) {
+    return null
+  }
+  return `${streamingServiceAddr}/app/${activeStreamName.value}/master.m3u8`
 })
 
 function onProviderChange(event: MediaProviderChangeEvent) {
@@ -77,12 +117,44 @@ const sortedQualities = computed(() =>
   )
 )
 
+const hasQualityMenu = computed(
+  () => useMultiStreamQualities.value || qualities.value.length > 1
+)
+
 const currentQualityLabel = computed(() => {
+  if (useMultiStreamQualities.value && activeStreamQuality.value) {
+    return activeStreamQuality.value.name
+  }
   if (isAutoQuality.value || !selectedQuality.value) {
     return 'Auto'
   }
   return qualityLabel(selectedQuality.value).split(' · ')[0]
 })
+
+function streamQualityMeta(quality: (typeof streamQualities.value)[number]) {
+  const parts: string[] = []
+  if (quality.height) {
+    const fps = quality.framerate ? Math.round(quality.framerate) : null
+    const res = fps && fps > 30 ? `${quality.height}p${fps}` : `${quality.height}p`
+    if (!quality.name.toLowerCase().startsWith(`${quality.height}p`)) {
+      parts.push(res)
+    } else if (fps && fps > 30 && !quality.name.includes(String(fps))) {
+      parts.push(`${fps}fps`)
+    }
+  }
+  if (quality.codec) {
+    parts.push(quality.codec.toUpperCase())
+  }
+  if (quality.bitrate) {
+    parts.push(`${(quality.bitrate / 1e6).toFixed(1)} Mbps`)
+  }
+  return parts.join(' · ')
+}
+
+function selectStreamQuality(streamName: string) {
+  selectedStreamName.value = streamName
+  isQualityMenuOpen.value = false
+}
 
 const playingRendition = computed(() =>
   formatRendition(stats.value.levelHeight, stats.value.levelFrameRate)
@@ -277,7 +349,7 @@ onBeforeUnmount(() => {
     </div>
 
     <div
-      v-if="qualities.length > 1"
+      v-if="hasQualityMenu"
       class="quality-menu absolute right-2 top-2 z-20"
       :data-open="isQualityMenuOpen || undefined"
       @click.stop
@@ -296,7 +368,41 @@ onBeforeUnmount(() => {
       </button>
 
       <ul
-        v-if="isQualityMenuOpen"
+        v-if="isQualityMenuOpen && useMultiStreamQualities"
+        class="absolute right-0 top-8 min-w-48 overflow-hidden rounded-md border border-white/10 bg-black/90 py-1 text-xs text-white shadow-lg backdrop-blur"
+      >
+        <li
+          v-for="quality of streamQualities"
+          :key="quality.streamName"
+        >
+          <button
+            type="button"
+            class="flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left transition hover:bg-white/10"
+            :class="{
+              'text-primary': activeStreamName === quality.streamName
+            }"
+            @click="selectStreamQuality(quality.streamName)"
+          >
+            <span class="flex flex-col">
+              <span class="font-medium">{{ quality.name }}</span>
+              <span
+                v-if="streamQualityMeta(quality)"
+                class="text-[11px] text-white/60"
+              >
+                {{ streamQualityMeta(quality) }}
+              </span>
+            </span>
+            <Icon
+              v-if="activeStreamName === quality.streamName"
+              name="lucide:check"
+              class="size-3.5 shrink-0"
+            />
+          </button>
+        </li>
+      </ul>
+
+      <ul
+        v-else-if="isQualityMenuOpen"
         class="absolute right-0 top-8 min-w-36 overflow-hidden rounded-md border border-white/10 bg-black/90 py-1 text-xs text-white shadow-lg backdrop-blur"
       >
         <li>

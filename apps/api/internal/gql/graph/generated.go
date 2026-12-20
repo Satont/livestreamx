@@ -220,9 +220,20 @@ type ComplexityRoot struct {
 		Channel      func(childComplexity int) int
 		ChannelID    func(childComplexity int) int
 		Chatters     func(childComplexity int) int
+		Qualities    func(childComplexity int) int
 		StartedAt    func(childComplexity int) int
 		ThumbnailURL func(childComplexity int) int
 		Viewers      func(childComplexity int) int
+	}
+
+	StreamQuality struct {
+		Bitrate    func(childComplexity int) int
+		Codec      func(childComplexity int) int
+		Framerate  func(childComplexity int) int
+		Height     func(childComplexity int) int
+		Name       func(childComplexity int) int
+		StreamName func(childComplexity int) int
+		Width      func(childComplexity int) int
 	}
 
 	Subscription struct {
@@ -1170,6 +1181,13 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.Stream.Chatters(childComplexity), true
 
+	case "Stream.qualities":
+		if e.complexity.Stream.Qualities == nil {
+			break
+		}
+
+		return e.complexity.Stream.Qualities(childComplexity), true
+
 	case "Stream.startedAt":
 		if e.complexity.Stream.StartedAt == nil {
 			break
@@ -1190,6 +1208,55 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 		}
 
 		return e.complexity.Stream.Viewers(childComplexity), true
+
+	case "StreamQuality.bitrate":
+		if e.complexity.StreamQuality.Bitrate == nil {
+			break
+		}
+
+		return e.complexity.StreamQuality.Bitrate(childComplexity), true
+
+	case "StreamQuality.codec":
+		if e.complexity.StreamQuality.Codec == nil {
+			break
+		}
+
+		return e.complexity.StreamQuality.Codec(childComplexity), true
+
+	case "StreamQuality.framerate":
+		if e.complexity.StreamQuality.Framerate == nil {
+			break
+		}
+
+		return e.complexity.StreamQuality.Framerate(childComplexity), true
+
+	case "StreamQuality.height":
+		if e.complexity.StreamQuality.Height == nil {
+			break
+		}
+
+		return e.complexity.StreamQuality.Height(childComplexity), true
+
+	case "StreamQuality.name":
+		if e.complexity.StreamQuality.Name == nil {
+			break
+		}
+
+		return e.complexity.StreamQuality.Name(childComplexity), true
+
+	case "StreamQuality.streamName":
+		if e.complexity.StreamQuality.StreamName == nil {
+			break
+		}
+
+		return e.complexity.StreamQuality.StreamName(childComplexity), true
+
+	case "StreamQuality.width":
+		if e.complexity.StreamQuality.Width == nil {
+			break
+		}
+
+		return e.complexity.StreamQuality.Width(childComplexity), true
 
 	case "Subscription.chatMessages":
 		if e.complexity.Subscription.ChatMessages == nil {
@@ -1786,6 +1853,16 @@ extend type Subscription {
     streamInfo(channelID: UUID!): Stream
 }
 
+type StreamQuality {
+    name: String!
+    streamName: String!
+    width: Int
+    height: Int
+    framerate: Float
+    bitrate: Int
+    codec: String
+}
+
 type Stream {
     viewers: Int! @goField(forceResolver: true)
     chatters: [Chatter!]! @goField(forceResolver: true)
@@ -1793,6 +1870,7 @@ type Stream {
     channelId: UUID!
     channel: BaseUser! @goField(forceResolver: true)
     thumbnailUrl: String!
+    qualities: [StreamQuality!]!
 }
 
 type Chatter {
@@ -7201,6 +7279,8 @@ func (ec *executionContext) fieldContext_Query_streams(_ context.Context, field 
 				return ec.fieldContext_Stream_channel(ctx, field)
 			case "thumbnailUrl":
 				return ec.fieldContext_Stream_thumbnailUrl(ctx, field)
+			case "qualities":
+				return ec.fieldContext_Stream_qualities(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type Stream", field.Name)
 		},
@@ -8037,6 +8117,359 @@ func (ec *executionContext) fieldContext_Stream_thumbnailUrl(_ context.Context, 
 	return fc, nil
 }
 
+func (ec *executionContext) _Stream_qualities(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.Stream) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Stream_qualities(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Qualities, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.([]gqlmodel.StreamQuality)
+	fc.Result = res
+	return ec.marshalNStreamQuality2ᚕgithubᚗcomᚋsatontᚋstreamᚋappsᚋapiᚋinternalᚋgqlᚋgqlmodelᚐStreamQualityᚄ(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Stream_qualities(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Stream",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "name":
+				return ec.fieldContext_StreamQuality_name(ctx, field)
+			case "streamName":
+				return ec.fieldContext_StreamQuality_streamName(ctx, field)
+			case "width":
+				return ec.fieldContext_StreamQuality_width(ctx, field)
+			case "height":
+				return ec.fieldContext_StreamQuality_height(ctx, field)
+			case "framerate":
+				return ec.fieldContext_StreamQuality_framerate(ctx, field)
+			case "bitrate":
+				return ec.fieldContext_StreamQuality_bitrate(ctx, field)
+			case "codec":
+				return ec.fieldContext_StreamQuality_codec(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type StreamQuality", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _StreamQuality_name(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.StreamQuality) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_StreamQuality_name(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Name, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(string)
+	fc.Result = res
+	return ec.marshalNString2string(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_StreamQuality_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "StreamQuality",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _StreamQuality_streamName(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.StreamQuality) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_StreamQuality_streamName(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.StreamName, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(string)
+	fc.Result = res
+	return ec.marshalNString2string(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_StreamQuality_streamName(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "StreamQuality",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _StreamQuality_width(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.StreamQuality) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_StreamQuality_width(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Width, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*int)
+	fc.Result = res
+	return ec.marshalOInt2ᚖint(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_StreamQuality_width(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "StreamQuality",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _StreamQuality_height(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.StreamQuality) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_StreamQuality_height(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Height, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*int)
+	fc.Result = res
+	return ec.marshalOInt2ᚖint(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_StreamQuality_height(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "StreamQuality",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _StreamQuality_framerate(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.StreamQuality) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_StreamQuality_framerate(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Framerate, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*float64)
+	fc.Result = res
+	return ec.marshalOFloat2ᚖfloat64(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_StreamQuality_framerate(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "StreamQuality",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _StreamQuality_bitrate(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.StreamQuality) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_StreamQuality_bitrate(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Bitrate, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*int)
+	fc.Result = res
+	return ec.marshalOInt2ᚖint(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_StreamQuality_bitrate(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "StreamQuality",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _StreamQuality_codec(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.StreamQuality) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_StreamQuality_codec(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Codec, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*string)
+	fc.Result = res
+	return ec.marshalOString2ᚖstring(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_StreamQuality_codec(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "StreamQuality",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Subscription_chatMessages(ctx context.Context, field graphql.CollectedField) (ret func(ctx context.Context) graphql.Marshaler) {
 	fc, err := ec.fieldContext_Subscription_chatMessages(ctx, field)
 	if err != nil {
@@ -8326,6 +8759,8 @@ func (ec *executionContext) fieldContext_Subscription_streamInfo(ctx context.Con
 				return ec.fieldContext_Stream_channel(ctx, field)
 			case "thumbnailUrl":
 				return ec.fieldContext_Stream_thumbnailUrl(ctx, field)
+			case "qualities":
+				return ec.fieldContext_Stream_qualities(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type Stream", field.Name)
 		},
@@ -13105,6 +13540,65 @@ func (ec *executionContext) _Stream(ctx context.Context, sel ast.SelectionSet, o
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
+		case "qualities":
+			out.Values[i] = ec._Stream_qualities(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var streamQualityImplementors = []string{"StreamQuality"}
+
+func (ec *executionContext) _StreamQuality(ctx context.Context, sel ast.SelectionSet, obj *gqlmodel.StreamQuality) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, streamQualityImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("StreamQuality")
+		case "name":
+			out.Values[i] = ec._StreamQuality_name(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "streamName":
+			out.Values[i] = ec._StreamQuality_streamName(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "width":
+			out.Values[i] = ec._StreamQuality_width(ctx, field, obj)
+		case "height":
+			out.Values[i] = ec._StreamQuality_height(ctx, field, obj)
+		case "framerate":
+			out.Values[i] = ec._StreamQuality_framerate(ctx, field, obj)
+		case "bitrate":
+			out.Values[i] = ec._StreamQuality_bitrate(ctx, field, obj)
+		case "codec":
+			out.Values[i] = ec._StreamQuality_codec(ctx, field, obj)
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -14439,6 +14933,54 @@ func (ec *executionContext) marshalNStream2ᚕgithubᚗcomᚋsatontᚋstreamᚋa
 	return ret
 }
 
+func (ec *executionContext) marshalNStreamQuality2githubᚗcomᚋsatontᚋstreamᚋappsᚋapiᚋinternalᚋgqlᚋgqlmodelᚐStreamQuality(ctx context.Context, sel ast.SelectionSet, v gqlmodel.StreamQuality) graphql.Marshaler {
+	return ec._StreamQuality(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNStreamQuality2ᚕgithubᚗcomᚋsatontᚋstreamᚋappsᚋapiᚋinternalᚋgqlᚋgqlmodelᚐStreamQualityᚄ(ctx context.Context, sel ast.SelectionSet, v []gqlmodel.StreamQuality) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNStreamQuality2githubᚗcomᚋsatontᚋstreamᚋappsᚋapiᚋinternalᚋgqlᚋgqlmodelᚐStreamQuality(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
 func (ec *executionContext) unmarshalNString2string(ctx context.Context, v interface{}) (string, error) {
 	res, err := graphql.UnmarshalString(v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -14833,6 +15375,22 @@ func (ec *executionContext) marshalOBoolean2ᚖbool(ctx context.Context, sel ast
 	}
 	res := graphql.MarshalBoolean(*v)
 	return res
+}
+
+func (ec *executionContext) unmarshalOFloat2ᚖfloat64(ctx context.Context, v interface{}) (*float64, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := graphql.UnmarshalFloatContext(ctx, v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOFloat2ᚖfloat64(ctx context.Context, sel ast.SelectionSet, v *float64) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	res := graphql.MarshalFloatContext(*v)
+	return graphql.WrapContextMarshaler(ctx, res)
 }
 
 func (ec *executionContext) unmarshalOInt2ᚖint(ctx context.Context, v interface{}) (*int, error) {

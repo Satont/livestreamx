@@ -267,12 +267,23 @@ type SendMessageInput struct {
 }
 
 type Stream struct {
-	Viewers      int        `json:"viewers"`
-	Chatters     []Chatter  `json:"chatters"`
-	StartedAt    *time.Time `json:"startedAt,omitempty"`
-	ChannelID    uuid.UUID  `json:"channelId"`
-	Channel      *BaseUser  `json:"channel"`
-	ThumbnailURL string     `json:"thumbnailUrl"`
+	Viewers      int             `json:"viewers"`
+	Chatters     []Chatter       `json:"chatters"`
+	StartedAt    *time.Time      `json:"startedAt,omitempty"`
+	ChannelID    uuid.UUID       `json:"channelId"`
+	Channel      *BaseUser       `json:"channel"`
+	ThumbnailURL string          `json:"thumbnailUrl"`
+	Qualities    []StreamQuality `json:"qualities"`
+}
+
+type StreamQuality struct {
+	Name       string   `json:"name"`
+	StreamName string   `json:"streamName"`
+	Width      *int     `json:"width,omitempty"`
+	Height     *int     `json:"height,omitempty"`
+	Framerate  *float64 `json:"framerate,omitempty"`
+	Bitrate    *int     `json:"bitrate,omitempty"`
+	Codec      *string  `json:"codec,omitempty"`
 }
 
 type Subscription struct {
