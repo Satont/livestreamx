@@ -1,0 +1,105 @@
+# Prerequisite out-of-band Secret: `livestreamx/livestreamx-env` containing:
+#   POSTGRES_URL, API_SESSION_SECRET, OME_API_ACCESS_TOKEN, OME_ADMISSION_SECRET,
+#   GITHUB_CLIENT_SECRET, TWITCH_SECRET
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: livestreamx
+  labels:
+    app.kubernetes.io/part-of: livestreamx
+    app.kubernetes.io/name: api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/part-of: livestreamx
+        app.kubernetes.io/name: api
+    spec:
+      priorityClassName: platform-default
+      nodeSelector:
+        role: workers
+      containers:
+        - name: api
+          image: ghcr.io/satont/livestreamx:api-latest
+          imagePullPolicy: Always
+          env:
+            - name: API_PORT
+              value: "1337"
+            - name: OME_API_ADDR
+              value: http://ome:8081
+            - name: OME_LLHLS_ADDR
+              value: http://ome:3333
+            - name: OME_VHOST
+              value: default
+            - name: OME_APP
+              value: app
+            - name: REDIS_URL
+              value: redis://redis:6379
+            - name: NATS_URL
+              value: nats://nats:4222
+            - name: THUMBNAILS_URI
+              value: https://streamx.satont.dev/api/streams/thumbnails
+            - name: SEVEN_TV_EMOTE_SET_ID
+              value: 64cabb2b070703bdad864446
+            - name: FEATURE_DISABLE_QUALITY
+              value: "true"
+            - name: GITHUB_CLIENT_ID
+              value: Ov23litY9sk0qNJ3666k
+            - name: GITHUB_REDIRECT_URI
+              value: https://streamx.satont.dev/api/auth/github/callback
+            - name: TWITCH_CLIENT_ID
+              value: 21mck6vgyp1iak6w8uc5vu7g8qtk9x
+            - name: TWITCH_REDIRECT_URI
+              value: https://streamx.satont.dev/api/auth/twitch/callback
+          envFrom:
+            - secretRef:
+                name: livestreamx-env
+          ports:
+            - name: http
+              containerPort: 1337
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: livestreamx
+  labels:
+    app.kubernetes.io/part-of: livestreamx
+    app.kubernetes.io/name: api
+spec:
+  selector:
+    app.kubernetes.io/name: api
+  ports:
+    - name: http
+      port: 1337
+      targetPort: http
