@@ -62,7 +62,7 @@ spec:
   routes:
     - kind: Rule
       match: Host(`streamx.satont.dev`)
-      priority: 1
+      priority: 10
       middlewares:
         - name: https-redirect
       services:

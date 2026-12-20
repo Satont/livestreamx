@@ -62,7 +62,7 @@ spec:
             periodSeconds: 10
           livenessProbe:
             tcpSocket:
-              port: rtmp
+              port: llhls
             initialDelaySeconds: 15
             periodSeconds: 20
           volumeMounts:
